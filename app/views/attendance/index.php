@@ -37,7 +37,7 @@
     <span class="pick-label">3. Subject / period</span>
     <div class="chips">
       <?php foreach ($classes as $c): ?>
-        <a class="chip <?= $current && (int)$current['id'] === (int)$c['id'] ? 'on' : '' ?>" href="<?= url('attendance') ?>&date=<?= e($date) ?>&section=<?= (int)$sectionId ?>&class=<?= (int)$c['id'] ?>"><?= e($c['subject']) ?> <small><?= e($c['period']) ?> · <?= e($c['start_time']) ?></small></a>
+        <a class="chip <?= $current && (int)$current['id'] === (int)$c['id'] ? 'on' : '' ?>" href="<?= url('attendance') ?>&date=<?= e($date) ?>&section=<?= (int)$sectionId ?>&class=<?= (int)$c['id'] ?>"><?= e($c['subject']) ?> <small><?= $c['period'] === $c['start_time'] . '-' . $c['end_time'] ? e($c['period']) : e($c['period']) . ' · ' . e($c['start_time']) ?></small></a>
       <?php endforeach; ?>
     </div>
   </div>

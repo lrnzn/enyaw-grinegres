@@ -81,15 +81,33 @@ class ScheduleController extends Controller
         $this->back();
     }
 
-    public function addClass()
+    /** Add (id = 0, one or more days) or change one class from the timetable pop-up. Periods are found or created from the start and end time. */
+    public function saveClass()
     {
         $this->post(); $this->requireAdmin();
-        $sec = (int)$this->input('section'); $sub = (int)$this->input('subject'); $tch = (int)$this->input('teacher');
-        $per = (int)$this->input('period'); $day = (int)$this->input('day');
-        if (!Section::find($sec) || !$sub || !$tch || !$per || !isset(Schedule::DAYS[$day])) { flash('error', 'Choose the day, period, subject and teacher.'); $this->back($sec); }
-        if ($msg = Schedule::conflict($sec, $tch, $day, $per)) { flash('error', $msg); $this->back($sec); }
-        if (!$this->tryRun(function () use ($sec, $sub, $tch, $per, $day) { Schedule::create($sec, $sub, $tch, $per, $day); })) flash('error', 'Could not add the class. Check the subject, teacher and period.');
-        else flash('success', 'Class added.');
+        $id = (int)$this->input('id'); $sec = (int)$this->input('section');
+        $sub = (int)$this->input('subject'); $tch = (int)$this->input('teacher');
+        $start = $this->input('start_time'); $end = $this->input('end_time');
+        $old = $id ? (Schedule::find($id) ?: $this->back($sec)) : null;
+        $kept = $old && Schedule::hasAttendance($id);              // a class with attendance keeps its subject and day; time and teacher can change
+        if ($old) $sec = (int)$old['section_id'];
+        if ($kept) $sub = (int)$old['subject_id'];
+        $days = $old ? [(int)($kept ? $old['day_of_week'] : $this->input('day'))]
+                     : array_values(array_unique(array_map('intval', (array)($_POST['days'] ?? []))));
+        $days = array_values(array_filter($days, function ($d) { return isset(Schedule::DAYS[$d]); }));
+        if (!Section::find($sec) || !$sub || !$tch || !$days) { flash('error', 'Choose the subject, the teacher and at least one day.'); $this->back($sec); }
+        if (!preg_match('/^\d{2}:\d{2}$/', $start) || !preg_match('/^\d{2}:\d{2}$/', $end) || $end <= $start) { flash('error', 'The end time must be later than the start time.'); $this->back($sec); }
+        $per = Period::forTimes($start, $end);
+        foreach ($days as $d) {
+            if ($msg = Schedule::conflict($sec, $tch, $d, $per, $id)) { flash('error', Schedule::DAYS[$d] . ': ' . $msg); $this->back($sec); }
+        }
+        $ok = $this->tryRun(function () use ($id, $sec, $sub, $tch, $per, $days) {
+            if ($id) Schedule::update($id, $sub, $tch, $per, $days[0]);
+            else foreach ($days as $d) Schedule::create($sec, $sub, $tch, $per, $d);
+        });
+        if (!$ok) { flash('error', 'Could not save the class. Check the subject and the teacher.'); $this->back($sec); }
+        Audit::record($id ? 'CLASS_UPDATED' : 'CLASS_ADDED', 'schedule', $id, "$start-$end, " . count($days) . ' day(s)');
+        flash('success', $id ? 'Class saved.' : (count($days) > 1 ? 'Class added on ' . count($days) . ' days.' : 'Class added.'));
         $this->back($sec);
     }
 

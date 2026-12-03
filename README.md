@@ -186,8 +186,10 @@ Colors are CSS variables at the top of `assets/css/style.css`.
 
 - **Phone navigation:** on phones and narrow windows, the menu is a green button at the top left that slides the full menu in from the side. Tap outside it, press Escape or pick a page to close it. Sign out is always at the bottom of the menu. Desktop is unchanged.
 
-## Version 2.20
-- Gate: scanning a QR code that does not belong to a student (a Wi-Fi code, a website, a code from another school) now says "This QR code is not registered in the system." and no longer shows what the code contains. Typed names and LRNs still get the "No enrolled student found" message.
+## Version 2.18
+
+- **Student import uses Excel.** Download the .xlsx template (text-formatted columns so phone numbers and LRNs keep leading zeros, and a "How to fill in" sheet) and upload the filled .xlsx. CSV files are still accepted. Excel dates and numbers are converted. The reader works without the PHP zip extension.
+- **Sections filter:** search by name, grade level, school year, adviser, or only sections with no students.
 
 ## Version 2.19
 - Students list: filter by grade level and section (admin also gets "No section"), together with the name/LRN search and Show archived. Teachers only see their own sections in the filter.
@@ -197,7 +199,26 @@ Colors are CSS variables at the top of `assets/css/style.css`.
 - A section's weekly timetable shows only the periods it uses. "Show all periods" brings back the rest.
 - Fix for PHP 8.4 "implicitly nullable" notice in reports. The `.htaccess` now lets browsers cache fonts, styles and scripts, so the menu no longer reloads the font on every click.
 
-## Version 2.18
+## Version 2.20
+- Gate: scanning a QR code that does not belong to a student (a Wi-Fi code, a website, a code from another school) now says "This QR code is not registered in the system." and no longer shows what the code contains. Typed names and LRNs still get the "No enrolled student found" message.
+- Phone design fixes: a solid strip behind the menu button so content no longer scrolls under it; filter forms stack one field per row with full-width buttons; tables keep dates on one line and scroll sideways; the slide-in menu keeps Sign out visible when the browser address bar moves; shorter gate scan placeholder.
 
-- **Student import uses Excel.** Download the .xlsx template (text-formatted columns so phone numbers and LRNs keep leading zeros, and a "How to fill in" sheet) and upload the filled .xlsx. CSV files are still accepted. Excel dates and numbers are converted. The reader works without the PHP zip extension.
-- **Sections filter:** search by name, grade level, school year, adviser, or only sections with no students.
+## Version 2.21 (the school's requests)
+- **Run `database/migrate_v2.21.sql` once on a database you already have** (phpMyAdmin > SQL tab). A fresh install already has it in `schema.sql`.
+- Gate: the camera starts by itself (no "Use camera" button). Morning drop-off records the time-in the moment the QR code is read, with no confirmation, and the student's photo, name, class and time appear beside the camera. Dismissal scans automatically too, and still asks the guard to check the guardian. A short beep tells the guard it worked.
+- Staff and teachers have their own QR codes (Staff accounts > Print QR cards, or "QR card" on one row). Scanning at the gate in either mode records time-in; a later scan (5+ minutes after) records time-out. A new admin page, Staff attendance, shows Today / Week / Month / Custom range, who has not scanned yet, and downloads to Excel.
+- Excel import: the template now has three guardian groups (g1_, g2_, g3_). A file may add g4_ to g6_ columns and they are read too.
+- `database/reset_keep_admin_guard.sql`: clears all test data and keeps only the Administrator and Gate accounts. Take a backup first.
+- Dismissal, someone else picking up: always visible under the guardian photos. The guard taps who it is (Driver, Sibling, Maid / Yaya, Relative, Neighbor / Friend, Other) and presses **Allow** or **Deny**. Name, phone number and a photo of a letter are optional extras. No teacher approval is needed; every release is saved with the guard's own account, the relationship and the time, and the parents are told who collected the child. (The `substitute_pickup` settings in `config.php` are no longer used.)
+- The browser tab icon (favicon) is now the school logo when `assets/img/logo.png` exists.
+- Larger school logo in the sidebar and on the login page (shown only when `assets/img/logo.png` exists).
+- SMS notifications are not part of this version (still being discussed with the school).
+
+## 2.22
+- Design polish: calmer cards and borders, aligned filter controls, page actions aligned right, quieter active menu item with a marker, fade at the bottom of the scrolling menu.
+- Gate station: mode switch is now green (morning) and blue (dismissal) instead of orange; the type-in box and Find button share one row.
+- Students list: Edit is a secondary button so the page has one clear main action.
+- Schedules: edit directly in the timetable. Click an empty spot to add a class (pick the days, start and end time), click a class to change or remove it. The separate bell-schedule list is gone; periods are found or created automatically from the start and end time. Classes that already have attendance keep their subject and day.
+- Gate: a student who was already released and is scanned at morning drop-off gets a "Student came back" button. It records a "Came back" entry (the earlier records stay), the student is on campus again, and dismissal checks the guardian again. The parents get a short "back at school" message.
+- Admin: on a student's page, "Released by mistake? Cancel release" puts the student back on campus and keeps both records.
+- Database: run `database/migrate_v2.22.sql` once on an existing database (adds the "RETURNED" log type).

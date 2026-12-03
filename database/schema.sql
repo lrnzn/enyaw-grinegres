@@ -26,13 +26,15 @@ CREATE TABLE IF NOT EXISTS `users` (
   `middle_name`   VARCHAR(80)  NULL,
   `last_name`     VARCHAR(80)  NOT NULL,
   `name_suffix`   VARCHAR(10)  NULL,
+  `qr_token`      VARCHAR(20)  NULL,
   `role`          ENUM('admin','teacher','gate_staff') NOT NULL DEFAULT 'gate_staff',
   `status`        ENUM('active','disabled') NOT NULL DEFAULT 'active',
   `created_at`    DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
   `updated_at`    DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (`user_id`),
   UNIQUE KEY `uq_users_username` (`username`),
-  UNIQUE KEY `uq_users_email` (`email`)
+  UNIQUE KEY `uq_users_email` (`email`),
+  UNIQUE KEY `uq_users_qr` (`qr_token`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Teacher profile of a user account (one to one)
@@ -163,7 +165,7 @@ CREATE TABLE IF NOT EXISTS `gate_logs` (
   `guardian_id`      INT UNSIGNED NULL,
   `confirmation_id`  INT UNSIGNED NULL,
   `recorded_by`      INT UNSIGNED NULL,
-  `action`           ENUM('TIME_IN','RELEASED','RELEASED_OVERRIDE','DENIED') NOT NULL,
+  `action`           ENUM('TIME_IN','RETURNED','RELEASED','RELEASED_OVERRIDE','DENIED') NOT NULL,
   `student_name`     VARCHAR(160) NOT NULL,
   `released_to_name` VARCHAR(160) NULL,
   `note`             VARCHAR(255) NULL,
@@ -215,6 +217,18 @@ CREATE TABLE IF NOT EXISTS `attendance` (
   UNIQUE KEY `uq_attendance_day` (`student_id`, `attendance_date`),
   CONSTRAINT `fk_att_student` FOREIGN KEY (`student_id`)  REFERENCES `students` (`student_id`) ON DELETE CASCADE,
   CONSTRAINT `fk_att_user`    FOREIGN KEY (`recorded_by`) REFERENCES `users` (`user_id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Staff and teacher attendance: one row per person per day, filled by scanning their QR code at the gate
+CREATE TABLE IF NOT EXISTS `staff_attendance` (
+  `staff_attendance_id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
+  `user_id`         INT UNSIGNED NOT NULL,
+  `attendance_date` DATE NOT NULL,
+  `time_in`         DATETIME NOT NULL,
+  `time_out`        DATETIME NULL,
+  PRIMARY KEY (`staff_attendance_id`),
+  UNIQUE KEY `uq_staff_day` (`user_id`, `attendance_date`),
+  CONSTRAINT `fk_sa_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`user_id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Bell schedule: the time slots of the school day (edited in the app, nothing is fixed)

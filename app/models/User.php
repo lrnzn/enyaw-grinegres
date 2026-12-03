@@ -23,11 +23,35 @@ class User extends Model
     public static function create($d)
     {
         return self::insert(
-            'INSERT INTO users (username, email, password_hash, first_name, middle_name, last_name, name_suffix, role, status)
-             VALUES (?,?,?,?,?,?,?,?,?)',
+            'INSERT INTO users (username, email, password_hash, first_name, middle_name, last_name, name_suffix, role, status, qr_token)
+             VALUES (?,?,?,?,?,?,?,?,?,?)',
             [$d['username'], nn($d['email']), password_hash($d['password'], PASSWORD_DEFAULT), $d['first_name'],
-             nn($d['middle_name']), $d['last_name'], nn($d['name_suffix']), $d['role'], 'active']
+             nn($d['middle_name']), $d['last_name'], nn($d['name_suffix']), $d['role'], 'active', self::newToken()]
         );
+    }
+
+    // ---- QR codes for staff and teachers (same idea as the student QR; STF- tells them apart) ----
+    public static function newToken()
+    {
+        do { $t = 'STF-' . strtoupper(bin2hex(random_bytes(5))); }
+        while (self::one('SELECT user_id FROM users WHERE qr_token = ?', [$t]));
+        return $t;
+    }
+
+    /** Active accounts, each with a QR code (people created before v2.21 get theirs the first time it is needed). */
+    public static function withTokens()
+    {
+        $rows = self::all("SELECT * FROM users WHERE status = 'active' ORDER BY FIELD(role,'admin','teacher','gate_staff'), last_name, first_name");
+        foreach ($rows as &$r) {
+            if (!$r['qr_token']) { $r['qr_token'] = self::newToken(); self::run('UPDATE users SET qr_token = ? WHERE user_id = ?', [$r['qr_token'], $r['user_id']]); }
+            $r = self::decorate($r);
+        }
+        return $rows;
+    }
+
+    public static function findByToken($token)
+    {
+        return self::decorate(self::one("SELECT * FROM users WHERE qr_token = ? AND status = 'active'", [$token]));
     }
 
     public static function update($id, $d)

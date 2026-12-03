@@ -7,6 +7,44 @@ class StaffController extends Controller
         $this->view('staff/index', ['title' => 'Staff accounts', 'active' => 'staff', 'users' => User::listAll()]);
     }
 
+    // ---- QR cards and daily time-in / time-out (people scan at the gate) ----
+
+    /** Print QR cards for everyone with an active account, or for one person (staff/cards/12). */
+    public function cards($id = 0)
+    {
+        $this->requireAdmin();
+        $list = User::withTokens();
+        if ((int)$id) $list = array_values(array_filter($list, function ($u) use ($id) { return (int)$u['id'] === (int)$id; }));
+        $this->view('staff/cards', ['title' => 'Staff QR cards', 'active' => 'staffatt', 'list' => $list]);
+    }
+
+    private function attendanceRange()
+    {
+        [$from, $to, $range] = Report::range($_GET, false);
+        return compact('from', 'to', 'range');
+    }
+
+    public function attendance()
+    {
+        $this->requireAdmin();
+        $f = $this->attendanceRange();
+        $rows = StaffAttendance::range($f['from'], $f['to']);
+        $this->view('staff/attendance', $f + ['title' => 'Staff attendance', 'active' => 'staffatt', 'rows' => $rows,
+            'missing' => $f['from'] === $f['to'] ? StaffAttendance::missing($f['from']) : []]);
+    }
+
+    public function attendanceExport()
+    {
+        $this->requireAdmin();
+        $f = $this->attendanceRange();
+        $data = [['Date', 'Name', 'Role', 'Time in', 'Time out', 'Hours']];
+        foreach (StaffAttendance::range($f['from'], $f['to']) as $r) {
+            $hours = $r['time_out'] ? number_format((strtotime($r['time_out']) - strtotime($r['time_in'])) / 3600, 2) : '';
+            $data[] = [$r['d'], $r['name'], role_label($r['role']), fmt_time($r['time_in']), $r['time_out'] ? fmt_time($r['time_out']) : '', $hours];
+        }
+        Xlsx::download('sgvms-staff-attendance-' . $f['from'] . ($f['to'] !== $f['from'] ? '_to_' . $f['to'] : '') . '.xlsx', ['Staff attendance' => $data]);
+    }
+
     public function create()
     {
         $this->requireAdmin();

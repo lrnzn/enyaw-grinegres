@@ -86,14 +86,15 @@ function fmt_time($s) { return $s ? date('h:i A', strtotime($s)) : '—'; }
 function action_label($a) {
     return [
         'TIME_IN'           => 'Time-in',
+        'RETURNED'          => 'Came back',
         'RELEASED'          => 'Released',
-        'RELEASED_OVERRIDE' => 'Released (letter)',
+        'RELEASED_OVERRIDE' => 'Released (someone else)',
         'DENIED'            => 'Denied',
     ][$a] ?? $a;
 }
 function action_class($a) {
     return [
-        'TIME_IN' => 'b-blue', 'RELEASED' => 'b-green',
+        'TIME_IN' => 'b-blue', 'RETURNED' => 'b-blue', 'RELEASED' => 'b-green',
         'RELEASED_OVERRIDE' => 'b-amber', 'DENIED' => 'b-red',
     ][$a] ?? 'b-gray';
 }

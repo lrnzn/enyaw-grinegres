@@ -7,7 +7,8 @@ class Schedule extends Model
     private const SEL = "SELECT cs.schedule_id AS id, cs.section_id, cs.subject_id, cs.teacher_id, cs.day_of_week, cs.period_id,
                                 p.name AS period, TIME_FORMAT(p.start_time, '%H:%i') AS start_time, TIME_FORMAT(p.end_time, '%H:%i') AS end_time,
                                 sub.name AS subject, sec.grade_level AS grade, sec.section_name AS section, sec.school_year,
-                                CONCAT_WS(' ', u.first_name, u.last_name) AS teacher
+                                CONCAT_WS(' ', u.first_name, u.last_name) AS teacher,
+                                (SELECT COUNT(*) FROM period_attendance pa WHERE pa.schedule_id = cs.schedule_id) AS has_att
                          FROM class_schedules cs
                          JOIN periods p ON p.period_id = cs.period_id
                          JOIN subjects sub ON sub.subject_id = cs.subject_id
@@ -32,13 +33,13 @@ class Schedule extends Model
     }
 
     /** A message when the class would clash with another one. Periods that overlap in time count as a clash, even if they are different periods. */
-    public static function conflict($sectionId, $teacherId, $day, $periodId)
+    public static function conflict($sectionId, $teacherId, $day, $periodId, $ignoreId = 0)
     {
         $per = self::one('SELECT start_time, end_time FROM periods WHERE period_id = ?', [(int)$periodId]);
         if (!$per) return 'Choose a period.';
         $sql = 'SELECT 1 AS x FROM class_schedules cs JOIN periods p ON p.period_id = cs.period_id
-                WHERE cs.day_of_week = ? AND p.start_time < ? AND p.end_time > ? AND ';
-        $t = [(int)$day, $per['end_time'], $per['start_time']];
+                WHERE cs.day_of_week = ? AND cs.schedule_id <> ? AND p.start_time < ? AND p.end_time > ? AND ';
+        $t = [(int)$day, (int)$ignoreId, $per['end_time'], $per['start_time']];
         if (self::one($sql . 'cs.section_id = ?', array_merge($t, [(int)$sectionId])))
             return 'That section already has a class at this time on that day.';
         if (self::one($sql . 'cs.teacher_id = ?', array_merge($t, [(int)$teacherId])))
@@ -50,6 +51,12 @@ class Schedule extends Model
     {
         return self::insert('INSERT INTO class_schedules (section_id, subject_id, teacher_id, period_id, day_of_week) VALUES (?,?,?,?,?)',
             [(int)$sectionId, (int)$subjectId, (int)$teacherId, (int)$periodId, (int)$day]);
+    }
+
+    public static function update($id, $subjectId, $teacherId, $periodId, $day)
+    {
+        self::run('UPDATE class_schedules SET subject_id = ?, teacher_id = ?, period_id = ?, day_of_week = ? WHERE schedule_id = ?',
+            [(int)$subjectId, (int)$teacherId, (int)$periodId, (int)$day, (int)$id]);
     }
 
     public static function hasAttendance($id)
@@ -67,6 +74,7 @@ class Schedule extends Model
     /** Label for drop-downs, e.g. "Period 2 (08:20-09:10) - Grade 7, Rizal - Math - Ms. Cruz". */
     public static function label(array $c, $withTeacher = true)
     {
-        return "{$c['period']} ({$c['start_time']}-{$c['end_time']}) - {$c['grade']}, {$c['section']} - {$c['subject']}" . ($withTeacher ? " - {$c['teacher']}" : '');
+        $times = "{$c['start_time']}-{$c['end_time']}";
+        return ($c['period'] === $times ? $times : "{$c['period']} ($times)") . " - {$c['grade']}, {$c['section']} - {$c['subject']}" . ($withTeacher ? " - {$c['teacher']}" : '');
     }
 }

@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#14463A">
 <title><?= e($title) ?> · <?= e(config('app_name')) ?></title>
+<?php if (school_logo()): ?><link rel="icon" href="<?= e(school_logo()) ?>"><link rel="apple-touch-icon" href="<?= e(school_logo()) ?>"><?php endif; ?>
 <link rel="preload" href="<?= e(base_path()) ?>/assets/fonts/lexend-400.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="<?= asset('assets/css/style.css') ?>">
 </head>
@@ -14,7 +15,7 @@
   <button type="button" class="menu-btn" data-menu aria-label="Open menu" aria-controls="sidebar" aria-expanded="false"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
   <div class="backdrop" data-menu-close></div>
   <aside class="sidebar" id="sidebar">
-    <div class="brand">
+    <div class="brand<?= school_logo() ? ' brand-big' : '' ?>">
       <div class="brand-logo<?= school_logo() ? " has-logo" : "" ?>"><?= brand_mark() ?></div>
       <div><strong><?= e(config('app_name')) ?></strong><small><?= e(config('school_name')) ?></small></div>
     </div>
@@ -33,6 +34,7 @@
         <a href="<?= url('sections') ?>" class="<?= $active === 'sections' ? 'on' : '' ?>"><?= icon('layers') ?>Sections</a>
         <a href="<?= url('schedule') ?>" class="<?= $active === 'schedule' ? 'on' : '' ?>"><?= icon('clock') ?>Schedules</a>
         <a href="<?= url('notifications') ?>" class="<?= $active === 'messages' ? 'on' : '' ?>"><?= icon('phone') ?>Messages</a>
+        <a href="<?= url('staff/attendance') ?>" class="<?= $active === 'staffatt' ? 'on' : '' ?>"><?= icon('clock') ?>Staff attendance</a>
         <a href="<?= url('staff') ?>"    class="<?= $active === 'staff' ? 'on' : '' ?>"><?= icon('users') ?>Staff accounts</a>
         <a href="<?= url('logs/audit') ?>" class="<?= $active === 'audit' ? 'on' : '' ?>"><?= icon('clock') ?>Audit trail</a>
       <?php endif; ?>

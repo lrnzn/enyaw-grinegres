@@ -2,7 +2,7 @@
   <?php $bg = login_bg(); ?>
   <section class="lp-left<?= $bg ? ' has-photo' : '' ?>">
     <?php if ($bg): ?><div class="lp-bg" style="background-image:url('<?= e($bg) ?>')"></div><?php endif; ?>
-    <div class="brand">
+    <div class="brand<?= school_logo() ? ' brand-big' : '' ?>">
       <div class="brand-logo<?= school_logo() ? " has-logo" : "" ?>"><?= brand_mark() ?></div>
       <div><strong><?= e(config('school_name')) ?></strong><small>Student Security &amp; Guardian Verification</small></div>
     </div>

@@ -19,7 +19,7 @@
     <span class="step-num">2</span>
     <div class="step-body">
       <h3>Fill it in</h3>
-      <p class="muted">One row per student, with up to two guardians. Required: first_name, last_name, grade (Kinder, Grade 1 to Grade 10) and section. The <b>How to fill in</b> sheet explains the rest.</p>
+      <p class="muted">One row per student, with up to three guardians (add more columns if you need them). Required: first_name, last_name, grade (Kinder, Grade 1 to Grade 10) and section. The <b>How to fill in</b> sheet explains the rest.</p>
     </div>
   </div>
   <div class="step-row">

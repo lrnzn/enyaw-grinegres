@@ -70,6 +70,9 @@ class Log extends Model
                 $m[$id]['state'] = 'on_campus';
                 $m[$id]['in'] = $m[$id]['in'] ?: $r['logged_at'];
                 $m[$id]['out'] = null;
+            } elseif ($r['action'] === 'RETURNED') {              // came back after being released
+                $m[$id]['state'] = 'on_campus';
+                $m[$id]['out'] = null;
             } elseif (in_array($r['action'], ['RELEASED', 'RELEASED_OVERRIDE'], true)) {
                 $m[$id]['state'] = 'released';
                 $m[$id]['out'] = $r['logged_at'];

@@ -25,10 +25,15 @@ class Notifier
         $school = config('school_name');
         $first  = trim(explode(' ', $student['first_name'])[0]);
         $time   = date('g:i A', strtotime($log['logged_at']));
+        if ($event === 'arrival' && ($log['action'] ?? '') === 'RETURNED') {
+            return strpos((string)($log['note'] ?? ''), 'Release cancelled') === 0
+                ? "$school: the earlier message that $first was picked up was a mistake. $first is still at school."
+                : "$school: $first is back at school at $time.";
+        }
         if ($event === 'arrival') return "$school: $first arrived at school at $time.";
         if ($log['action'] === 'RELEASED_OVERRIDE') {
-            return "$school: $first was picked up at $time by " . $log['released_to_name'] . ', a substitute approved by '
-                 . ($log['approver_name'] ?: 'the school') . '. If this is not right, call the school now.';
+            return "$school: $first was picked up at $time by " . $log['released_to_name'] . ', who is not on the list of registered guardians (allowed at the gate by '
+                 . ($log['approver_name'] ?: 'the school') . '). If this is not right, call the school now.';
         }
         return "$school: $first was picked up at $time by " . $log['released_to_name'] . '.';
     }

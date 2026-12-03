@@ -45,7 +45,7 @@ $period = $from === $to ? date('M j, Y', strtotime($from)) : date('M j', strtoti
   <label>Action
     <select name="action">
       <option value="">All actions</option>
-      <?php foreach (['TIME_IN', 'RELEASED', 'RELEASED_OVERRIDE', 'DENIED'] as $a): ?>
+      <?php foreach (['TIME_IN', 'RETURNED', 'RELEASED', 'RELEASED_OVERRIDE', 'DENIED'] as $a): ?>
         <option value="<?= $a ?>" <?= $action === $a ? 'selected' : '' ?>><?= e(action_label($a)) ?></option>
       <?php endforeach; ?>
     </select>

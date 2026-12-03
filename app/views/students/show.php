@@ -30,6 +30,10 @@
       <h2><?= e($s['full_name']) ?></h2>
       <p class="lead"><?= $s['section'] ? e($s['grade']) . ', ' . e($s['section']) : 'No section yet' ?></p>
       <p><?= $s['status'] === 'enrolled' ? state_badge($state['state']) : '<span class="badge b-gray">' . e(ucfirst($s['status'])) . '</span>' ?></p>
+      <?php if (is_admin() && $state['state'] === 'released'): ?>
+        <form method="post" action="<?= url('gate/cancelRelease/' . (int)$s['id']) ?>" data-confirm="Cancel today's release of <?= e($s['full_name']) ?>? The student goes back to &quot;On campus&quot;."><?= csrf_field() ?>
+          <button class="btn btn-danger-ghost btn-sm">Released by mistake? Cancel release</button></form>
+      <?php endif; ?>
       <dl>
         <dt>LRN</dt><dd><?= e($s['lrn'] ?: '—') ?></dd>
         <?php if (is_admin()): ?>
@@ -120,7 +124,7 @@
       <ul class="feed">
         <?php foreach ($history as $r): ?>
           <li><span class="badge <?= action_class($r['action']) ?>"><?= e(action_label($r['action'])) ?></span>
-            <div><?= e($r['released_to_name'] ?: '') ?><small><?= fmt_dt($r['logged_at']) ?></small></div></li>
+            <div><?= e($r['released_to_name'] ?: ($r['action'] === 'RETURNED' ? 'Back on campus' : '')) ?><small><?= fmt_dt($r['logged_at']) ?></small></div></li>
         <?php endforeach; ?>
       </ul>
     </section>

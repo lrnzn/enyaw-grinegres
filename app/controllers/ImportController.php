@@ -3,9 +3,18 @@
 class ImportController extends Controller
 {
     private const MAX_ROWS = 1000;
-    private const COLUMNS = ['first_name', 'middle_name', 'last_name', 'suffix', 'lrn', 'grade', 'section', 'school_year', 'gender', 'birthdate', 'address',
-        'g1_first_name', 'g1_last_name', 'g1_relationship', 'g1_email', 'g1_phone',
-        'g2_first_name', 'g2_last_name', 'g2_relationship', 'g2_email', 'g2_phone'];
+    private const BASE = ['first_name', 'middle_name', 'last_name', 'suffix', 'lrn', 'grade', 'section', 'school_year', 'gender', 'birthdate', 'address'];
+    private const GUARDIAN_FIELDS = ['first_name', 'last_name', 'relationship', 'email', 'phone'];
+    private const TEMPLATE_GUARDIANS = 3;   // guardian groups printed in the Excel template
+    private const MAX_GUARDIANS = 6;        // a file may add more groups (g4_, g5_, g6_) and they are read too
+
+    /** Column names for the first $n guardian groups: g1_first_name ... gN_phone. */
+    private static function columns($n)
+    {
+        $c = self::BASE;
+        for ($i = 1; $i <= $n; $i++) foreach (self::GUARDIAN_FIELDS as $f) $c[] = "g{$i}_$f";
+        return $c;
+    }
 
     public function index()
     {
@@ -18,7 +27,8 @@ class ImportController extends Controller
     {
         $this->requireAdmin();
         $text = [];
-        foreach (self::COLUMNS as $i => $c) if ($c !== 'birthdate') $text[] = $i;
+        $cols = self::columns(self::TEMPLATE_GUARDIANS);
+        foreach ($cols as $i => $c) if ($c !== 'birthdate') $text[] = $i;
         $guide = [
             ['Column', 'Needed?', 'What to type'],
             ['first_name, last_name', 'Required', "The student's name."],
@@ -29,13 +39,13 @@ class ImportController extends Controller
             ['gender', 'Optional', 'male or female.'],
             ['birthdate', 'Optional', 'A date, for example 2014-05-20 or 5/20/2014.'],
             ['g1_ columns', 'Optional', 'First guardian: first name, last name, relationship (Mother, Father...), email and phone. The email is where arrival and pickup messages go.'],
-            ['g2_ columns', 'Optional', 'A second guardian, the same way.'],
+            ['g2_ and g3_ columns', 'Optional', 'A second and a third guardian, the same way. Need more? Add columns named g4_first_name, g4_last_name, g4_relationship, g4_email, g4_phone (up to g6_) and they are read too.'],
             ['', '', ''],
             ['Example row', '', 'first_name Juan | middle_name Santos | last_name Dela Cruz | grade Grade 6 | section Sampaguita | gender male | birthdate 2014-05-20 | g1_first_name Maria | g1_last_name Dela Cruz | g1_relationship Mother | g1_email maria@example.com | g1_phone 0917 123 4567'],
             ['', '', ''],
             ['Important', '', 'Type students on the "Students" sheet, one row per student, starting under the headings. Do not change the headings. Nothing is saved until you check the preview and confirm.'],
         ];
-        Xlsx::download('sgvms-student-import-template.xlsx', ['Students' => [self::COLUMNS], 'How to fill in' => $guide], ['text_cols' => [1 => $text]]);
+        Xlsx::download('sgvms-student-import-template.xlsx', ['Students' => [$cols], 'How to fill in' => $guide], ['text_cols' => [1 => $text]]);
     }
 
     /** Step 1: read the file and show what would happen. Nothing is saved yet. */
@@ -160,16 +170,16 @@ class ImportController extends Controller
     private function columnName($h)
     {
         $n = trim(strtolower(preg_replace('/[^A-Za-z0-9]+/', '_', trim($h))), '_');
-        $n = preg_replace('/^guardian_?([12])_/', 'g$1_', $n);
+        $n = preg_replace('/^guardian_?([1-6])_/', 'g$1_', $n);
         $n = preg_replace('/^guardian_/', 'g1_', $n);
         $alias = ['name_suffix' => 'suffix', 'date_of_birth' => 'birthdate', 'birthday' => 'birthdate', 'dob' => 'birthdate', 'sex' => 'gender',
                   'grade_level' => 'grade', 'section_name' => 'section', 'firstname' => 'first_name', 'lastname' => 'last_name', 'middlename' => 'middle_name'];
         $n = $alias[$n] ?? $n;
-        $n = preg_replace('/^(g[12])_(contact|contact_number|mobile|phone_number)$/', '$1_phone', $n);
-        $n = preg_replace('/^(g[12])_(first|firstname)$/', '$1_first_name', $n);
-        $n = preg_replace('/^(g[12])_(last|lastname)$/', '$1_last_name', $n);
-        $n = preg_replace('/^(g[12])_relation$/', '$1_relationship', $n);
-        return in_array($n, self::COLUMNS, true) ? $n : '';
+        $n = preg_replace('/^(g[1-6])_(contact|contact_number|mobile|phone_number)$/', '$1_phone', $n);
+        $n = preg_replace('/^(g[1-6])_(first|firstname)$/', '$1_first_name', $n);
+        $n = preg_replace('/^(g[1-6])_(last|lastname)$/', '$1_last_name', $n);
+        $n = preg_replace('/^(g[1-6])_relation$/', '$1_relationship', $n);
+        return in_array($n, self::columns(self::MAX_GUARDIANS), true) ? $n : '';
     }
 
     private function grade($raw)
@@ -189,7 +199,7 @@ class ImportController extends Controller
         $seenLrn = [];
         $out = [];
         foreach ($rows as $r) {
-            $v = $r['v'] + array_fill_keys(self::COLUMNS, '');
+            $v = $r['v'] + array_fill_keys(self::columns(self::MAX_GUARDIANS), '');
             $errors = []; $notes = []; $skip = null;
 
             if ($v['first_name'] === '' || $v['last_name'] === '') $errors[] = 'First and last name are required';
@@ -213,7 +223,8 @@ class ImportController extends Controller
             if ($lrn !== '' && !preg_match('/^\d{6,20}$/', $lrn)) $errors[] = 'LRN should be digits only';
 
             $guardians = [];
-            foreach (['g1', 'g2'] as $p) {
+            for ($gi = 1; $gi <= self::MAX_GUARDIANS; $gi++) {
+                $p = "g$gi";
                 $gf = $v["{$p}_first_name"]; $gl = $v["{$p}_last_name"]; $em = strtolower($v["{$p}_email"]); $ph = $v["{$p}_phone"];
                 if ($gf === '' && $gl === '' && $em === '' && $ph === '') continue;
                 if ($gf === '' || $gl === '') { $errors[] = "Guardian " . substr($p, 1) . " needs a first and last name"; continue; }

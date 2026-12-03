@@ -14,4 +14,12 @@ class Period extends Model
     public static function inUse($id) { return (bool)self::one('SELECT 1 AS x FROM class_schedules WHERE period_id = ? LIMIT 1', [(int)$id]); }
     public static function delete($id) { self::run('DELETE FROM periods WHERE period_id = ?', [(int)$id]); }
     public static function count() { return (int)(self::one('SELECT COUNT(*) AS n FROM periods')['n'] ?? 0); }
+
+    /** The period for a start and end time ("07:30", "08:30"). Reuses an existing one, otherwise creates it named after its times. */
+    public static function forTimes($start, $end)
+    {
+        $row = self::one('SELECT period_id FROM periods WHERE start_time = ? AND end_time = ? ORDER BY period_id LIMIT 1', [$start . ':00', $end . ':00']);
+        if ($row) return (int)$row['period_id'];
+        return (int)self::insert('INSERT INTO periods (name, start_time, end_time) VALUES (?,?,?)', ["$start-$end", $start . ':00', $end . ':00']);
+    }
 }

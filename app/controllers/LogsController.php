@@ -5,7 +5,7 @@ class LogsController extends Controller
     {
         [$from, $to, $range] = Report::range($_GET, is_teacher());
         $action = $_GET['action'] ?? '';
-        if (!in_array($action, ['TIME_IN', 'RELEASED', 'RELEASED_OVERRIDE', 'DENIED'], true)) $action = '';
+        if (!in_array($action, ['TIME_IN', 'RETURNED', 'RELEASED', 'RELEASED_OVERRIDE', 'DENIED'], true)) $action = '';
         $grade = $_GET['grade'] ?? '';
         if (!in_array($grade, Report::grades(), true)) $grade = '';
         $section = (int)($_GET['section'] ?? 0);

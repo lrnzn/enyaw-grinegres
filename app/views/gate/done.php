@@ -4,7 +4,7 @@ $name = $log['student_name'];
 $cfg = [
   'TIME_IN'           => ['',       'check', 'Time-in recorded',   "$name is marked present."],
   'RELEASED'          => ['',       'check', 'Released',           "$name went home with " . ($log['released_to_name'] ?? '') . '.'],
-  'RELEASED_OVERRIDE' => ['warn',   'letter','Released with letter', "$name was released to " . ($log['released_to_name'] ?? '') . ', approved by ' . ($log['approver_name'] ?: 'the administrator') . '.'],
+  'RELEASED_OVERRIDE' => ['warn',   'check', 'Released to someone else', "$name went home with " . ($log['released_to_name'] ?? '') . ', allowed by ' . ($log['approver_name'] ?: 'the gate staff') . '.'],
   'DENIED'            => ['denied', 'ban',   'Release denied',     "Do not release $name to this person."],
 ][$a];
 $next = url('gate') . '&mode=' . ($a === 'TIME_IN' ? 'in' : 'out');
